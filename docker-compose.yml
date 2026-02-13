@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  # Redis untuk job queue
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Backend FastAPI
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - COOKIES_FILE=/app/cookies.txt
+    volumes:
+      - ./backend:/app
+      - ./cookies.txt:/app/cookies.txt
+      - backend_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # RQ Worker untuk background jobs
+  worker:
+    build: ./backend
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - COOKIES_FILE=/app/cookies.txt
+    volumes:
+      - ./backend:/app
+      - ./cookies.txt:/app/cookies.txt
+      - backend_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: python worker.py
+
+  # Cleanup Worker (opsional, bisa dijalankan sebagai cron job)
+  cleanup:
+    build: ./backend
+    environment:
+      - REDIS_URL=redis://redis:6379
+    volumes:
+      - ./backend:/app
+      - backend_data:/app/data
+    depends_on:
+      - redis
+    command: python -m app.workers.cleanup_worker
+
+volumes:
+  redis_data:
+  backend_data:

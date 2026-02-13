@@ -1,0 +1,24 @@
+# FastAPI dan server
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+python-multipart==0.0.12
+
+# YouTube download dan metadata
+yt-dlp>=2024.11.0
+
+# AI dan transcription
+faster-whisper==1.0.3
+sentence-transformers==3.0.0
+
+# Video processing
+ffmpeg-python==0.2.0
+
+# Job queue
+redis==5.1.1
+rq==2.0.0
+
+# Utilities
+python-dotenv==1.0.1
+slowapi==0.1.9
+pydantic==2.9.0
+aiofiles==24.1.0
